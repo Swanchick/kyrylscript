@@ -1,0 +1,48 @@
+use crate::{VMError, VMResult};
+
+use super::GCS;
+use super::variable::Variable;
+
+pub struct Stack {
+    variables: Vec<Variable>,
+}
+
+impl Default for Stack {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Stack {
+    fn new() -> Self {
+        Self {
+            variables: Vec::new(),
+        }
+    }
+
+    pub fn push(&mut self, variable: Variable) {
+        self.variables.push(variable);
+    }
+
+    pub fn variable(&self, variable_id: usize) -> VMResult<&Variable> {
+        self.variables.get(variable_id).ok_or(VMError::from(format!(
+            "Cannot find variable by this ID {}",
+            variable_id
+        )))
+    }
+
+    pub fn variable_mut(&mut self, variable_id: usize) -> VMResult<&mut Variable> {
+        self.variables
+            .get_mut(variable_id)
+            .ok_or(VMError::from(format!(
+                "Cannot find variable by this ID {}",
+                variable_id
+            )))
+    }
+
+    pub fn pop(&mut self) -> VMResult<Variable> {
+        self.variables
+            .pop()
+            .ok_or(VMError::from("Nothing to pop, the stack is empty"))
+    }
+}

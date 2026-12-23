@@ -1,15 +1,19 @@
-let person = {
-    name: string = "Kyryl",
-    age: int = 19,
-
-    function static_function() {
-        println("Hello!");
-    },
-
-    function show_name(self) {
-        println(self.name);
-    }
+module Person (
+    name: str,
+    age: int,
+    profession: str,
+) {
+    func new(name: str, age: int, profession: str) self {
+        return self {
+            name,
+            age,
+            profession,
+        };
+    };
 };
 
-person::static_function();
-person.show_name();
+func test(something: str) int {
+    return 10;
+}
+
+println("Hello World");
