@@ -1,4 +1,4 @@
-use crate::{VMError, VMResult};
+use crate::{VMError, VMResult, gcs::Stack};
 
 use super::collection::Collection;
 
@@ -9,6 +9,20 @@ pub struct CollectionSlot {
 }
 
 impl CollectionSlot {
+    pub fn stack(stack: Stack) -> Self {
+        Self {
+            slot: Collection::Stack(stack),
+            owners: 0,
+        }
+    }
+
+    pub fn string(string: &str) -> Self {
+        Self {
+            slot: Collection::String(string.to_string()),
+            owners: 0,
+        }
+    }
+
     pub fn add_owner(&mut self) -> VMResult<()> {
         self.owners = self
             .owners

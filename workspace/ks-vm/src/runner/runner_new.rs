@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 use crate::environment::variable::{
     BOOLEAN_TYPE, FLOAT_TYPE, INT_TYPE, NULL_TYPE, STACK_TYPE, STRING_TYPE,
 };
-use crate::gcs::{GCS, Stack, Variable};
+use crate::gcs::{Collection, CollectionSlot, GCS, Stack, Variable};
 
 use crate::runner::ir::instructions::{BWAND, BWOR, SHL, SHR, XOR};
 use crate::runner::runner_status::RunnerStatus;
@@ -97,19 +97,19 @@ impl RunnerNew {
         self.acc.push(variable);
         self.step(INSTRUCTION + QWORD)
     }
-    //
-    //     fn load_string(&mut self, gvs: &mut GVS, mut reader: ByteReader) -> VMResult<()> {
-    //         let size = reader.parse_u32()? as usize;
-    //         self.step(INSTRUCTION + DWORD)?;
-    //         reader.pc = self.pc;
-    //         let string = reader.parse_string(size)?;
-    //
-    //         let collection_id = gvs.collection_store_string(string.to_string());
-    //         let variable = Variable::string(collection_id);
-    //         self.acc.push(gvs, variable)?;
-    //
-    //         self.step(size as isize)
-    //     }
+
+    fn load_string(&mut self, gcs: &mut GCS, mut reader: ByteReader) -> VMResult<()> {
+        let size = reader.parse_u32()? as usize;
+        self.step(INSTRUCTION + DWORD)?;
+        reader.pc = self.pc;
+        let string = reader.parse_string(size)?;
+
+        let slot_id = gcs.register(CollectionSlot::string(string))?;
+        let variable = Variable::string(slot_id);
+        self.acc.push(variable);
+
+        self.step(size as isize)
+    }
     //
     //     #[inline]
     //     fn padding(&self) -> u32 {
@@ -913,7 +913,7 @@ impl RunnerNew {
             LDI32 => self.load_integer(reader, DataSize64::DWord),
             LDI => self.load_integer(reader, DataSize64::QWord),
             LDF => self.load_float(reader),
-            // LDS => self.load_string(gvs, reader),
+            LDS => self.load_string(gcs, reader),
             // LDV8 => self.load_var(gvs, reader, DataSize32::Byte),
             // LDV16 => self.load_var(gvs, reader, DataSize32::Word),
             // LDV => self.load_var(gvs, reader, DataSize32::DWord),

@@ -51,12 +51,12 @@ impl Variable {
         Self::new(NULL_TYPE, 0)
     }
 
-    pub fn string(collection_id: CollectionId) -> Self {
-        Self::new(STRING_TYPE, collection_id as u64)
+    pub fn string(slot_id: usize) -> Self {
+        Self::new(STRING_TYPE, slot_id as u64)
     }
 
-    pub fn stack(collection_id: CollectionId) -> Self {
-        Self::new(STACK_TYPE, collection_id as u64)
+    pub fn stack(slot_id: usize) -> Self {
+        Self::new(STACK_TYPE, slot_id as u64)
     }
 
     pub fn function(function: Function) -> Self {

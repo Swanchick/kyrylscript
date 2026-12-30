@@ -7,9 +7,9 @@ use ks_vm::runner::ir::instructions::{
 };
 use ks_vm::types::Pointer;
 use ks_vm::{Assign, VMHelper};
-use ks_vm::{CallStack, Collection, Function, GVS, NativeCall, Runner, Stack, VMError, VMResult};
+use ks_vm::{CallStack, Function, GVS, NativeCall, Runner, Stack, VMError, VMResult};
 
-use ks_vm::gcs::{GCS, Variable};
+use ks_vm::gcs::{Collection, CollectionSlot, GCS, Variable};
 
 use ks_core::compiler::instructions::Instruction;
 
@@ -108,24 +108,26 @@ fn load_const_float() -> VMResult<()> {
     Ok(())
 }
 
-// #[test]
-// fn load_const_string() -> VMResult<()> {
-//     let string = String::from("Hello World");
-//     let mut bytes = string.as_bytes().to_vec();
-//     let variable = Variable::string(0);
-//
-//     let mut instruction = vec![LDS, string.len() as u8, 0, 0, 0];
-//     instruction.append(&mut bytes);
-//
-//     let driver = KsDriver::runner_new(instruction)?;
-//
-//     assert_eq!(driver.runner.pc, 16);
-//     assert_eq!(driver.runner.acc.get(0), Some(&0));
-//     assert_eq!(driver.gvs.storage[0], Some(variable));
-//     assert_eq!(driver.gvs.collections[0], Collection::String(string));
-//
-//     Ok(())
-// }
+#[test]
+fn load_const_string() -> VMResult<()> {
+    let string = String::from("Hello World");
+    let mut bytes = string.as_bytes().to_vec();
+    let variable = Variable::string(0);
+
+    let mut instruction = vec![LDS, string.len() as u8, 0, 0, 0];
+    instruction.append(&mut bytes);
+
+    let driver = KsDriver::runner_new(instruction)?;
+
+    let mut slot = CollectionSlot::string(&string);
+    slot.owners = 1;
+
+    assert_eq!(driver.runner.pc, 16);
+    assert_eq!(driver.runner.acc.variable(0)?.clone(), variable);
+    assert_eq!(driver.gcs.slots[0], Some(slot));
+
+    Ok(())
+}
 
 #[test]
 fn load_const_boolean_false() -> VMResult<()> {
