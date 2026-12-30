@@ -20,10 +20,6 @@ impl Stack {
         }
     }
 
-    pub fn push(&mut self, variable: Variable) {
-        self.variables.push(variable);
-    }
-
     pub fn variable(&self, variable_id: usize) -> VMResult<&Variable> {
         self.variables.get(variable_id).ok_or(VMError::from(format!(
             "Cannot find variable by this ID {}",
@@ -38,6 +34,10 @@ impl Stack {
                 "Cannot find variable by this ID {}",
                 variable_id
             )))
+    }
+
+    pub fn push(&mut self, variable: Variable) {
+        self.variables.push(variable);
     }
 
     pub fn pop(&mut self) -> VMResult<Variable> {
