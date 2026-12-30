@@ -23,6 +23,7 @@ pub use runner::call_stack::CallStack;
 pub use runner::data_size::DataSize32;
 pub use vm::VM;
 pub use vm_helper::VMHelper;
+pub use vm_helper::VMHelperNew;
 
 pub use types::VMResult;
 pub use utils::VMError;

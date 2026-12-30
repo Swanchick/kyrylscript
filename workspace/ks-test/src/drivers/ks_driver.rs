@@ -9,11 +9,15 @@ use ks_core::{
 use ks_global::utils::ks_error::KsError;
 use ks_global::utils::ks_result::KsResult;
 use ks_std::ks_register_std;
+use ks_vm::gcs::GCS;
+use ks_vm::runner::runner_new::RunnerNew;
 use ks_vm::runner::runner_status::RunnerStatus;
 use ks_vm::{
     Assign, CallStack, Collection, GVS, KsCall, NativeRegistry, Runner, Stack, VM, VMError,
-    VMHelper, VMResult, Variable,
+    VMHelper, VMHelperNew, VMResult, Variable,
 };
+
+use crate::drivers::runner_driver::RunnerDriverNew;
 
 use super::runner_driver::RunnerDriver;
 
@@ -124,6 +128,22 @@ impl KsDriver {
         runner.run(vm_helper)?;
 
         Ok(RunnerDriver::new(runner, gvs))
+    }
+
+    pub fn runner_new(instructions: Vec<u8>) -> VMResult<RunnerDriverNew> {
+        let mut gcs = GCS::new();
+        let mut runner = RunnerNew::new();
+
+        let vm_helper = VMHelperNew {
+            instructions: &instructions,
+            gcs: &mut gcs,
+            native_call: &mut None,
+            runner_id: 0,
+        };
+
+        runner.run(vm_helper)?;
+
+        Ok(RunnerDriverNew::new(runner, gcs))
     }
 
     pub fn vm_configured(

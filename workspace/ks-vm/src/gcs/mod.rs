@@ -7,9 +7,11 @@ mod variable;
 pub use collection::Collection;
 pub use collection_slot::CollectionSlot;
 pub use stack::Stack;
+pub use variable::Variable;
 
 use crate::{VMError, VMResult};
 
+#[derive(Debug)]
 pub struct GCS {
     pub slots: Vec<Option<CollectionSlot>>,
     pub free_slots: Vec<usize>,
