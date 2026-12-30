@@ -4,13 +4,15 @@ mod function;
 mod stack;
 mod variable;
 
+pub use collection::Collection;
+pub use collection_slot::CollectionSlot;
+pub use stack::Stack;
+
 use crate::{VMError, VMResult};
 
-use collection_slot::CollectionSlot;
-
 pub struct GCS {
-    collections: Vec<CollectionSlot>,
-    free_collections: Vec<CollectionSlot>,
+    pub collections: Vec<Option<CollectionSlot>>,
+    pub free_collections: Vec<usize>,
 }
 
 impl GCS {
@@ -27,7 +29,9 @@ impl GCS {
             .ok_or(VMError::from(format!(
                 "Cannot get collection by this ID {}",
                 collection_id
-            )))
+            )))?
+            .as_ref()
+            .ok_or(VMError::from(format!("Slot {} is empty", collection_id)))
     }
 
     pub fn collection_mut(&mut self, collection_id: usize) -> VMResult<&mut CollectionSlot> {
@@ -36,6 +40,14 @@ impl GCS {
             .ok_or(VMError::from(format!(
                 "Cannot get collection by this ID {}",
                 collection_id
-            )))
+            )))?
+            .as_mut()
+            .ok_or(VMError::from(format!("Slot {} is empty", collection_id)))
     }
+
+    pub fn register(&mut self, slot: CollectionSlot) -> usize {
+        todo!()
+    }
+
+    pub fn free(&mut self, slot_id: usize) {}
 }

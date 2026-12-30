@@ -1,8 +1,8 @@
 use crate::{VMError, VMResult};
 
-use super::GCS;
 use super::variable::Variable;
 
+#[derive(Debug, PartialEq)]
 pub struct Stack {
     variables: Vec<Variable>,
 }
@@ -14,7 +14,7 @@ impl Default for Stack {
 }
 
 impl Stack {
-    fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             variables: Vec::new(),
         }

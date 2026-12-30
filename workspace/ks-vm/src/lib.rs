@@ -4,7 +4,7 @@
 extern crate alloc;
 
 mod environment;
-mod gcs;
+pub mod gcs;
 mod native;
 pub mod runner;
 pub mod types;
