@@ -1,7 +1,6 @@
 use ks_vm::{
     VMResult,
     gcs::{Collection, CollectionSlot, GCS, Stack},
-    types::Slot,
 };
 
 #[test]
