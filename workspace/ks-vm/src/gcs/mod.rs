@@ -45,9 +45,33 @@ impl GCS {
             .ok_or(VMError::from(format!("Slot {} is empty", collection_id)))
     }
 
-    pub fn register(&mut self, slot: CollectionSlot) -> usize {
-        todo!()
+    pub fn register(&mut self, mut slot: CollectionSlot) -> VMResult<usize> {
+        slot.add_owner()?;
+
+        let slot_id = if let Some(slot_id) = self.free_collections.pop() {
+            self.collections[slot_id] = Some(slot);
+            slot_id
+        } else {
+            self.collections.push(Some(slot));
+            self.collections.len() - 1
+        };
+
+        Ok(slot_id)
     }
 
-    pub fn free(&mut self, slot_id: usize) {}
+    pub fn free(&mut self, slot_id: usize) -> VMResult<()> {
+        let owners = {
+            let slot = self.collection_mut(slot_id)?;
+            slot.remove_owner()?;
+
+            slot.owners
+        };
+
+        if owners == 0 {
+            self.collections[slot_id] = None;
+            self.free_collections.push(slot_id);
+        }
+
+        Ok(())
+    }
 }

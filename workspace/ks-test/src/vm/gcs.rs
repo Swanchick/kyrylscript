@@ -1,6 +1,7 @@
 use ks_vm::{
     VMResult,
     gcs::{Collection, CollectionSlot, GCS, Stack},
+    types::Slot,
 };
 
 #[test]
@@ -12,7 +13,7 @@ fn add_collection_simple() -> VMResult<()> {
         owners: 0,
     };
 
-    let collection_id = gcs.register(slot);
+    let collection_id = gcs.register(slot)?;
 
     assert_eq!(collection_id, 0);
     assert_eq!(gcs.collections.len(), 1);
@@ -33,7 +34,7 @@ fn add_collection_with_free_storage() -> VMResult<()> {
         owners: 0,
     };
 
-    let collection_id = gcs.register(slot);
+    let collection_id = gcs.register(slot)?;
 
     assert_eq!(collection_id, 0);
     assert_eq!(gcs.collections.len(), 1);
@@ -43,10 +44,10 @@ fn add_collection_with_free_storage() -> VMResult<()> {
 }
 
 #[test]
-fn free_storage_if_one() {
+fn free_storage_if_one() -> VMResult<()> {
     let slot = CollectionSlot {
         slot: Collection::Collection(Stack::new()),
-        owners: 2,
+        owners: 1,
     };
 
     let mut gcs = GCS {
@@ -54,19 +55,26 @@ fn free_storage_if_one() {
         free_collections: Vec::new(),
     };
 
-    gcs.free(0);
+    gcs.free(0)?;
 
     assert_eq!(gcs.collections.len(), 1);
-    assert_eq!(gcs.collections.get(0), None);
+    assert_eq!(gcs.collections.get(0).unwrap(), &None);
     assert_eq!(gcs.free_collections.len(), 1);
     assert_eq!(gcs.free_collections[0], 0);
+
+    Ok(())
 }
 
 #[test]
-fn free_storage_if_two() {
+fn free_storage_if_two() -> VMResult<()> {
     let slot = CollectionSlot {
         slot: Collection::Collection(Stack::new()),
         owners: 2,
+    };
+
+    let test_slot = CollectionSlot {
+        slot: Collection::Collection(Stack::new()),
+        owners: 1,
     };
 
     let mut gcs = GCS {
@@ -74,9 +82,14 @@ fn free_storage_if_two() {
         free_collections: Vec::new(),
     };
 
-    gcs.free(0);
+    gcs.free(0)?;
 
     assert_eq!(gcs.collections.len(), 1);
-    assert_eq!(gcs.collections.get(0), None);
+    assert_eq!(
+        gcs.collections.get(0).unwrap().as_ref().unwrap(),
+        &test_slot
+    );
     assert_eq!(gcs.free_collections.len(), 0);
+
+    Ok(())
 }
