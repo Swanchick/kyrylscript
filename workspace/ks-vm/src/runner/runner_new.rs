@@ -70,12 +70,12 @@ impl RunnerNew {
 
     fn load_true(&mut self) -> VMResult<()> {
         self.acc.push(Variable::from(true));
-        self.step(1)
+        self.step(INSTRUCTION)
     }
 
     fn load_false(&mut self) -> VMResult<()> {
         self.acc.push(Variable::from(false));
-        self.step(1)
+        self.step(INSTRUCTION)
     }
 
     fn load_integer(&mut self, reader: ByteReader, data_size: DataSize64) -> VMResult<()> {
