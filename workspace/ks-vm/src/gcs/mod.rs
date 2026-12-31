@@ -76,4 +76,28 @@ impl GCS {
 
         Ok(())
     }
+
+    pub fn add_owner(&mut self, variable: &Variable) -> VMResult<()> {
+        if !variable.is_collection() {
+            return Ok(());
+        }
+
+        let slot_id = variable.value as usize;
+        let slot = self.collection_mut(slot_id)?;
+        slot.add_owner()?;
+
+        Ok(())
+    }
+
+    pub fn remove_owner(&mut self, variable: &Variable) -> VMResult<()> {
+        if !variable.is_collection() {
+            return Ok(());
+        }
+
+        let slot_id = variable.value as usize;
+        let slot = self.collection_mut(slot_id)?;
+        slot.remove_owner()?;
+
+        Ok(())
+    }
 }

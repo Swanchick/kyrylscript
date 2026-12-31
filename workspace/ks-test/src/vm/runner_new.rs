@@ -13,13 +13,13 @@ use ks_vm::gcs::{Collection, CollectionSlot, GCS, Variable};
 
 use ks_core::compiler::instructions::Instruction;
 
-use crate::drivers::KsDriver;
 use crate::drivers::utils::operation;
+use crate::drivers::{KsDriver, RunnerDriverNew};
 use paste::paste;
 
 #[test]
 fn load_const_null() -> VMResult<()> {
-    let driver = KsDriver::runner_new(vec![LDN])?;
+    let driver = RunnerDriverNew::runner(vec![LDN])?;
 
     assert_eq!(driver.runner.pc, 1);
     assert_eq!(driver.runner.acc.variable(0)?.clone(), Variable::null());
@@ -32,7 +32,7 @@ fn load_const_int_8() -> VMResult<()> {
     let int = 10i64;
     let variable = Variable::from(int);
 
-    let driver = KsDriver::runner_new(vec![LDI8, int as u8])?;
+    let driver = RunnerDriverNew::runner(vec![LDI8, int as u8])?;
 
     assert_eq!(driver.runner.pc, 2);
     assert_eq!(driver.runner.acc.variable(0)?.clone(), variable);
@@ -46,7 +46,7 @@ fn load_const_int_16() -> VMResult<()> {
     let le_int = int.to_le_bytes();
     let variable = Variable::from(int);
 
-    let driver = KsDriver::runner_new(vec![LDI16, le_int[0], le_int[1]])?;
+    let driver = RunnerDriverNew::runner(vec![LDI16, le_int[0], le_int[1]])?;
 
     assert_eq!(driver.runner.pc, 3);
     assert_eq!(driver.runner.acc.variable(0)?.clone(), variable);
@@ -60,7 +60,7 @@ fn load_const_int_32() -> VMResult<()> {
     let le_int = int.to_le_bytes();
     let variable = Variable::from(int);
 
-    let driver = KsDriver::runner_new(vec![LDI32, le_int[0], le_int[1], le_int[2], le_int[3]])?;
+    let driver = RunnerDriverNew::runner(vec![LDI32, le_int[0], le_int[1], le_int[2], le_int[3]])?;
 
     assert_eq!(driver.runner.pc, 5);
     assert_eq!(driver.runner.acc.variable(0)?.clone(), variable);
@@ -74,7 +74,7 @@ fn load_const_int() -> VMResult<()> {
     let le_int = int.to_le_bytes();
     let variable = Variable::from(int);
 
-    let driver = KsDriver::runner_new(vec![
+    let driver = RunnerDriverNew::runner(vec![
         LDI, le_int[0], le_int[1], le_int[2], le_int[3], le_int[4], le_int[5], le_int[6], le_int[7],
     ])?;
 
@@ -90,7 +90,7 @@ fn load_const_float() -> VMResult<()> {
     let le_float = float.to_bits().to_le_bytes();
     let variable = Variable::from(float);
 
-    let driver = KsDriver::runner_new(vec![
+    let driver = RunnerDriverNew::runner(vec![
         LDF,
         le_float[0],
         le_float[1],
@@ -117,7 +117,7 @@ fn load_const_string() -> VMResult<()> {
     let mut instruction = vec![LDS, string.len() as u8, 0, 0, 0];
     instruction.append(&mut bytes);
 
-    let driver = KsDriver::runner_new(instruction)?;
+    let driver = RunnerDriverNew::runner(instruction)?;
 
     let mut slot = CollectionSlot::string(&string);
     slot.owners = 1;
@@ -133,7 +133,7 @@ fn load_const_string() -> VMResult<()> {
 fn load_const_boolean_false() -> VMResult<()> {
     let variable = Variable::from(false);
 
-    let driver = KsDriver::runner_new(vec![LBF])?;
+    let driver = RunnerDriverNew::runner(vec![LBF])?;
 
     assert_eq!(driver.runner.pc, 1);
     assert_eq!(driver.runner.acc.variable(0)?.clone(), variable);
@@ -145,7 +145,7 @@ fn load_const_boolean_false() -> VMResult<()> {
 fn load_const_boolean_true() -> VMResult<()> {
     let variable = Variable::from(true);
 
-    let driver = KsDriver::runner_new(vec![LBT])?;
+    let driver = RunnerDriverNew::runner(vec![LBT])?;
 
     assert_eq!(driver.runner.pc, 1);
     assert_eq!(driver.runner.acc.variable(0)?.clone(), variable);
@@ -154,33 +154,8 @@ fn load_const_boolean_true() -> VMResult<()> {
 }
 
 // #[test]
-// fn load_const_with_free_storage() -> VMResult<()> {
-//     let integer = 100i64;
-//     let le_integer = integer.to_le_bytes();
-//     let variable = Variable::from(integer).with_owners(1);
-//
-//     let storage = vec![None, Some(Variable::from(250).with_owners(1))];
-//
-//     let gvs = KsDriver::gvs_storage(Some(storage), None, Some(vec![0]), None);
-//
-//     let driver = KsDriver::runner_configured(None, gvs, vec![LDI8, le_integer[0]])?;
-//
-//     assert_eq!(driver.runner.pc, 2);
-//     assert_eq!(driver.runner.acc.get(0), Some(&0));
-//     assert_eq!(driver.gvs.storage[0], Some(variable));
-//
-//     assert_eq!(
-//         driver.gvs.storage[0],
-//         Some(Variable::from(integer).with_owners(1)),
-//     );
-//
-//     Ok(())
-// }
-//
-// #[test]
 // fn load_var_8() -> VMResult<()> {
 //     let mut int = Variable::from(67);
-//     int.owners += 1;
 //     let storage_id = 0;
 //
 //     let gvs = KsDriver::gvs_storage(Some(vec![Some(int)]), None, None, None);

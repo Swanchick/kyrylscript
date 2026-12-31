@@ -110,29 +110,31 @@ impl RunnerNew {
 
         self.step(size as isize)
     }
-    //
-    //     #[inline]
-    //     fn padding(&self) -> u32 {
-    //         if let Some(call_stack) = self.call_stack.last() {
-    //             call_stack.stack_pointer as u32
-    //         } else {
-    //             0
-    //         }
-    //     }
-    //
-    //     fn load_var(
-    //         &mut self,
-    //         gvs: &mut GVS,
-    //         reader: ByteReader,
-    //         data_size: DataSize32,
-    //     ) -> VMResult<()> {
-    //         let padding = self.padding();
-    //         let slot = padding + reader.from_data_size_32(&data_size)? as u32;
-    //         let storage_id = self.stack.storage_id(slot)?;
-    //         self.acc.push_storage_id(gvs, storage_id)?;
-    //
-    //         self.step(data_size.instruction_size())
-    //     }
+
+    #[inline]
+    fn padding(&self) -> usize {
+        if let Some(call_stack) = self.call_stack.last() {
+            call_stack.stack_pointer
+        } else {
+            0
+        }
+    }
+
+    fn load_var(
+        &mut self,
+        gcs: &mut GCS,
+        reader: ByteReader,
+        data_size: DataSize32,
+    ) -> VMResult<()> {
+        let padding = self.padding();
+        let slot_id = (padding + reader.from_data_size_32(&data_size)?) as usize;
+        let variable = self.stack.variable(slot_id)?.clone();
+
+        gcs.add_owner(&variable)?;
+        self.acc.push(variable);
+
+        self.step(data_size.instruction_size())
+    }
     //
     //     fn jump(&mut self, reader: ByteReader) -> VMResult<()> {
     //         let offset = reader.parse_i32()? as isize;
@@ -914,9 +916,9 @@ impl RunnerNew {
             LDI => self.load_integer(reader, DataSize64::QWord),
             LDF => self.load_float(reader),
             LDS => self.load_string(gcs, reader),
-            // LDV8 => self.load_var(gvs, reader, DataSize32::Byte),
-            // LDV16 => self.load_var(gvs, reader, DataSize32::Word),
-            // LDV => self.load_var(gvs, reader, DataSize32::DWord),
+            LDV8 => self.load_var(gcs, reader, DataSize32::Byte),
+            LDV16 => self.load_var(gcs, reader, DataSize32::Word),
+            LDV => self.load_var(gcs, reader, DataSize32::DWord),
             // JMP => self.jump(reader),
             // ADD => self.add(gvs),
             // SUB => self.minus(gvs),

@@ -11,15 +11,3 @@ impl RunnerDriver {
         Self { runner, gvs }
     }
 }
-
-#[derive(Debug)]
-pub struct RunnerDriverNew {
-    pub gcs: GCS,
-    pub runner: RunnerNew,
-}
-
-impl RunnerDriverNew {
-    pub fn new(runner: RunnerNew, gcs: GCS) -> Self {
-        Self { runner, gcs }
-    }
-}

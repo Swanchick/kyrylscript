@@ -13,6 +13,12 @@ impl Default for Stack {
     }
 }
 
+impl From<Vec<Variable>> for Stack {
+    fn from(variables: Vec<Variable>) -> Self {
+        Self { variables }
+    }
+}
+
 impl Stack {
     pub fn new() -> Self {
         Self {
