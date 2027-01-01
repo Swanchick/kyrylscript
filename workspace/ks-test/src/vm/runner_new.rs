@@ -490,51 +490,45 @@ operation!(less_eq, vec![LE], <=);
 operation!(less, vec![LT], <);
 operation!(not_eq, vec![NE], !=);
 
-// #[test]
-// fn not_eq_string_string() -> VMResult<()> {
-//     let string_left = String::from("Hello,");
-//     let string_right = String::from(" world!");
-//
-//     let mut variable_left = Variable::string(0);
-//     variable_left.owners = 2;
-//     let mut variable_right = Variable::string(1);
-//     variable_right.owners = 2;
-//     let mut variable_result = Variable::from(string_left != string_right);
-//     variable_result.owners = 1;
-//
-//     let runner = KsDriver::runner_default(
-//         Some(Stack::from(vec![0, 1])),
-//         Some(Stack::from(vec![0, 1])),
-//         None,
-//         None,
-//         None,
-//     );
-//     let gvs = KsDriver::gvs_storage(
-//         Some(vec![Some(variable_left), Some(variable_right)]),
-//         Some(vec![
-//             Collection::String(string_left),
-//             Collection::String(string_right),
-//         ]),
-//         None,
-//         None,
-//     );
-//
-//     let driver = KsDriver::runner_configured(runner, gvs, vec![NE])?;
-//
-//     assert_eq!(driver.runner.pc, 1);
-//     assert_eq!(driver.runner.acc.len(), 1);
-//     assert_eq!(driver.runner.acc.get(0), Some(&2));
-//
-//     let gvs_variable1_left = driver.gvs.storage[0].clone().unwrap();
-//     let gvs_variable1_right = driver.gvs.storage[1].clone().unwrap();
-//     let gvs_variable1_result = driver.gvs.storage[2].clone().unwrap();
-//
-//     assert_eq!(gvs_variable1_left.owners, 1);
-//     assert_eq!(gvs_variable1_right.owners, 1);
-//     assert_eq!(gvs_variable1_result, variable_result);
-//
-//     Ok(())
-// }
+#[test]
+fn not_eq_string_string() -> VMResult<()> {
+    let string_left = String::from("Hello,");
+    let string_right = String::from(" world!");
+
+    let variable_left = Variable::string(0);
+    let variable_right = Variable::string(1);
+    let variable_result = Variable::from(string_left != string_right);
+
+    let runner = RunnerDriverNew::runner_configured(
+        Some(Stack::from(vec![variable_left, variable_right])),
+        None,
+        None,
+        None,
+        None,
+    );
+
+    let gcs = RunnerDriverNew::gcs_configured(
+        Some(vec![
+            Some(CollectionSlot::string(&string_left).with_owners(1)),
+            Some(CollectionSlot::string(&string_right).with_owners(1)),
+        ]),
+        None,
+    );
+
+    let helper = RunnerDriverNew::vm(runner, gcs, vec![NE])?;
+
+    assert_eq!(helper.runner.pc, 1);
+    assert_eq!(helper.runner.acc.len(), 1);
+    assert_eq!(
+        helper.runner.acc.variable(0)?,
+        &Variable::from(variable_result)
+    );
+
+    assert_eq!(helper.gcs.slots, vec![None, None]);
+    assert_eq!(helper.gcs.free_slots.len(), 2);
+
+    Ok(())
+}
 //
 // #[test]
 // fn and_true() -> VMResult<()> {
