@@ -1,4 +1,4 @@
-use crate::{VMError, VMResult};
+use crate::{VMError, VMResult, gcs::GCS};
 
 use super::variable::Variable;
 

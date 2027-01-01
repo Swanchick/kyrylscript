@@ -40,4 +40,9 @@ impl CollectionSlot {
 
         Ok(())
     }
+
+    pub fn with_owners(mut self, owners: u32) -> Self {
+        self.owners = owners;
+        self
+    }
 }

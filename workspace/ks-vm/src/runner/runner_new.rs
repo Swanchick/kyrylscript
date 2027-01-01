@@ -129,7 +129,11 @@ impl RunnerNew {
         let slot_id = (padding + reader.from_data_size_32(&data_size)?) as usize;
         let variable = self.stack.variable(slot_id)?.clone();
 
-        gcs.add_owner(&variable)?;
+        if variable.is_collection() {
+            let slot = gcs.slot_mut(variable.value as usize)?;
+            slot.add_owner()?;
+        }
+
         self.acc.push(variable);
 
         self.step(data_size.instruction_size())
@@ -238,83 +242,90 @@ impl RunnerNew {
         Ok(())
     }
 
-    //     fn equal(&mut self) -> VMResult<Variable> {
-    //         let right = self.acc.pop(gvs)?;
-    //         let left = self.acc.pop(gvs)?;
-    //
-    //         let variable = match (left.value_type, right.value_type) {
-    //             (INT_TYPE, INT_TYPE) => Ok(Variable::from(left.value as i64 == right.value as i64)),
-    //             (INT_TYPE, FLOAT_TYPE) | (FLOAT_TYPE, INT_TYPE) | (FLOAT_TYPE, FLOAT_TYPE) => {
-    //                 Ok(Variable::from(left.as_f64()? == right.as_f64()?))
-    //             }
-    //             (BOOLEAN_TYPE, BOOLEAN_TYPE) => {
-    //                 Ok(Variable::from(left.as_boolean() == right.as_boolean()))
-    //             }
-    //             (NULL_TYPE, NULL_TYPE) => Ok(Variable::from(true)),
-    //             (NULL_TYPE, _) | (_, NULL_TYPE) => Ok(Variable::from(false)),
-    //             (STRING_TYPE, STRING_TYPE) => {
-    //                 let left_string = gvs.collection_string(left.value as CollectionId)?;
-    //                 let right_string = gvs.collection_string(right.value as CollectionId)?;
-    //                 Ok(Variable::from(left_string == right_string))
-    //             }
-    //             _ => Err("Invalid type"),
-    //         }?;
-    //
-    //         self.step(INSTRUCTION)?;
-    //         Ok(variable)
-    //     }
-    //
-    //     fn eq(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         let variable = self.equal(gvs)?;
-    //         self.acc.push(gvs, variable)?;
-    //         Ok(())
-    //     }
-    //
-    //     fn not_eq(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         let variable = self.equal(gvs)?;
-    //         let variable = Variable::from(!variable.as_boolean());
-    //         self.acc.push(gvs, variable)?;
-    //
-    //         Ok(())
-    //     }
-    //
-    //     fn bool_op(&mut self, gvs: &mut GVS, operation: impl Fn(bool, bool) -> bool) -> VMResult<()> {
-    //         let right = self.acc.pop(gvs)?;
-    //         let left = self.acc.pop(gvs)?;
-    //
-    //         let variable = match (left.value_type, right.value_type) {
-    //             (BOOLEAN_TYPE, BOOLEAN_TYPE) => Ok(Variable::from(operation(
-    //                 left.as_boolean(),
-    //                 right.as_boolean(),
-    //             ))),
-    //             _ => Err("Invalid type"),
-    //         }?;
-    //
-    //         self.acc.push(gvs, variable)?;
-    //         self.step(INSTRUCTION)
-    //     }
-    //
-    //     fn and(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.bool_op(gvs, |l, r| l && r)?;
-    //         Ok(())
-    //     }
-    //
-    //     fn or(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.bool_op(gvs, |l, r| l || r)?;
-    //         Ok(())
-    //     }
-    //
-    //     fn not(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         let variable = self.acc.pop(gvs)?;
-    //
-    //         match variable.value_type {
-    //             BOOLEAN_TYPE => self.acc.push(gvs, Variable::from(!variable.as_boolean())),
-    //             _ => Err(VMError::from("Invalid value_type for not operator")),
-    //         }?;
-    //
-    //         self.step(INSTRUCTION)
-    //     }
-    //
+    fn equal(&mut self, gcs: &mut GCS) -> VMResult<Variable> {
+        let right = self.acc.pop()?;
+        let left = self.acc.pop()?;
+
+        let variable = match (left.value_type, right.value_type) {
+            (INT_TYPE, INT_TYPE) => Ok(Variable::from(left.value as i64 == right.value as i64)),
+            (INT_TYPE, FLOAT_TYPE) | (FLOAT_TYPE, INT_TYPE) | (FLOAT_TYPE, FLOAT_TYPE) => {
+                Ok(Variable::from(left.as_f64()? == right.as_f64()?))
+            }
+            (BOOLEAN_TYPE, BOOLEAN_TYPE) => {
+                Ok(Variable::from(left.as_boolean() == right.as_boolean()))
+            }
+            (NULL_TYPE, NULL_TYPE) => Ok(Variable::from(true)),
+            (NULL_TYPE, _) | (_, NULL_TYPE) => Ok(Variable::from(false)),
+            (STRING_TYPE, STRING_TYPE) => {
+                let left_slot_id = left.value as usize;
+                let right_slot_id = right.value as usize;
+
+                let left_string = gcs.string(left_slot_id)?.to_string();
+                let right_string = gcs.string(right_slot_id)?.to_string();
+
+                gcs.try_free(left_slot_id)?;
+                gcs.try_free(right_slot_id)?;
+
+                Ok(Variable::from(left_string == right_string))
+            }
+            _ => Err("Invalid type"),
+        }?;
+
+        self.step(INSTRUCTION)?;
+        Ok(variable)
+    }
+
+    fn eq(&mut self, gcs: &mut GCS) -> VMResult<()> {
+        let variable = self.equal(gcs)?;
+        self.acc.push(variable);
+        Ok(())
+    }
+
+    fn not_eq(&mut self, gcs: &mut GCS) -> VMResult<()> {
+        let variable = self.equal(gcs)?;
+        let variable = Variable::from(!variable.as_boolean());
+        self.acc.push(variable);
+
+        Ok(())
+    }
+
+    fn bool_op(&mut self, operation: impl Fn(bool, bool) -> bool) -> VMResult<()> {
+        let right = self.acc.pop()?;
+        let left = self.acc.pop()?;
+
+        let variable = match (left.value_type, right.value_type) {
+            (BOOLEAN_TYPE, BOOLEAN_TYPE) => Ok(Variable::from(operation(
+                left.as_boolean(),
+                right.as_boolean(),
+            ))),
+            _ => Err("Invalid type"),
+        }?;
+
+        self.acc.push(variable);
+        self.step(INSTRUCTION)
+    }
+
+    fn and(&mut self) -> VMResult<()> {
+        self.bool_op(|l, r| l && r)?;
+        Ok(())
+    }
+
+    fn or(&mut self) -> VMResult<()> {
+        self.bool_op(|l, r| l || r)?;
+        Ok(())
+    }
+
+    fn not(&mut self) -> VMResult<()> {
+        let variable = self.acc.pop()?;
+
+        match variable.value_type {
+            BOOLEAN_TYPE => Ok(self.acc.push(Variable::from(!variable.as_boolean()))),
+            _ => Err(VMError::from("Invalid value_type for not operator")),
+        }?;
+
+        self.step(INSTRUCTION)
+    }
+
     //     fn increment(&mut self, gvs: &mut GVS) -> VMResult<()> {
     //         let variable = self.acc.last_mut(gvs)?;
     //
@@ -802,59 +813,55 @@ impl RunnerNew {
     //         Ok(())
     //     }
     //
-    //     fn bitwise_op<RI>(
-    //         &mut self,
-    //         gvs: &mut GVS,
-    //         operation_int: impl Fn(i64, i64) -> RI,
-    //     ) -> VMResult<()>
-    //     where
-    //         Variable: From<RI>,
-    //     {
-    //         let right = self.acc.pop(gvs)?;
-    //         let left = self.acc.pop(gvs)?;
+    fn bitwise_op<RI>(&mut self, operation_int: impl Fn(i64, i64) -> RI) -> VMResult<()>
+    where
+        Variable: From<RI>,
+    {
+        let right = self.acc.pop()?;
+        let left = self.acc.pop()?;
+
+        let variable = match (left.value_type, right.value_type) {
+            (INT_TYPE, INT_TYPE) | (FLOAT_TYPE, INT_TYPE) => Ok(Variable::from(operation_int(
+                left.value as i64,
+                right.value as i64,
+            ))),
+            _ => Err("Invalid type"),
+        }?;
+
+        self.acc.push(variable);
+
+        self.step(INSTRUCTION)
+    }
     //
-    //         let variable = match (left.value_type, right.value_type) {
-    //             (INT_TYPE, INT_TYPE) | (FLOAT_TYPE, INT_TYPE) => Ok(Variable::from(operation_int(
-    //                 left.value as i64,
-    //                 right.value as i64,
-    //             ))),
-    //             _ => Err("Invalid type"),
-    //         }?;
-    //
-    //         self.acc.push(gvs, variable)?;
-    //
-    //         self.step(INSTRUCTION)
-    //     }
-    //
-    //     fn bw_or(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.bitwise_op(gvs, |l, r| l | r)?;
-    //
-    //         Ok(())
-    //     }
-    //
-    //     fn bw_and(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.bitwise_op(gvs, |l, r| l & r)?;
-    //
-    //         Ok(())
-    //     }
-    //
-    //     fn xor(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.bitwise_op(gvs, |l, r| l ^ r)?;
-    //
-    //         Ok(())
-    //     }
-    //
-    //     fn shl(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.bitwise_op(gvs, |l, r| l << r)?;
-    //
-    //         Ok(())
-    //     }
-    //
-    //     fn shr(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.bitwise_op(gvs, |l, r| l >> r)?;
-    //
-    //         Ok(())
-    //     }
+    fn bw_or(&mut self) -> VMResult<()> {
+        self.bitwise_op(|l, r| l | r)?;
+
+        Ok(())
+    }
+
+    fn bw_and(&mut self) -> VMResult<()> {
+        self.bitwise_op(|l, r| l & r)?;
+
+        Ok(())
+    }
+
+    fn xor(&mut self) -> VMResult<()> {
+        self.bitwise_op(|l, r| l ^ r)?;
+
+        Ok(())
+    }
+
+    fn shl(&mut self) -> VMResult<()> {
+        self.bitwise_op(|l, r| l << r)?;
+
+        Ok(())
+    }
+
+    fn shr(&mut self) -> VMResult<()> {
+        self.bitwise_op(|l, r| l >> r)?;
+
+        Ok(())
+    }
 
     pub fn run<'a>(&mut self, helper: VMHelperNew<'a>) -> VMResult<&RunnerStatus> {
         self.status = RunnerStatus::None;
@@ -887,20 +894,20 @@ impl RunnerNew {
             SUB => self.minus(),
             MUL => self.mul(),
             DIV => self.div(),
-            // EQ => self.eq(),
+            EQ => self.eq(gcs),
             GE => self.greater_eq(),
             GT => self.greater(),
             LE => self.less_eq(),
             LT => self.less(),
-            // NE => self.not_eq(gvs),
-            // AND => self.and(gvs),
-            // OR => self.or(gvs),
-            // BWOR => self.bw_or(gvs),
-            // BWAND => self.bw_and(gvs),
-            // XOR => self.xor(gvs),
-            // SHL => self.shl(gvs),
-            // SHR => self.shr(gvs),
-            // NOT => self.not(gvs),
+            NE => self.not_eq(gcs),
+            AND => self.and(),
+            OR => self.or(),
+            BWOR => self.bw_or(),
+            BWAND => self.bw_and(),
+            XOR => self.xor(),
+            SHL => self.shl(),
+            SHR => self.shr(),
+            NOT => self.not(),
             // INC => self.increment(gvs),
             // DEC => self.decrement(gvs),
             // CPY => self.clone(gvs),

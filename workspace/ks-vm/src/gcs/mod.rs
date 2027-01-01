@@ -25,7 +25,7 @@ impl GCS {
         }
     }
 
-    pub fn collection(&self, slot_id: usize) -> VMResult<&CollectionSlot> {
+    pub fn slot(&self, slot_id: usize) -> VMResult<&CollectionSlot> {
         self.slots
             .get(slot_id)
             .ok_or(VMError::from(format!(
@@ -36,7 +36,7 @@ impl GCS {
             .ok_or(VMError::from(format!("Slot {} is empty", slot_id)))
     }
 
-    pub fn collection_mut(&mut self, slot_id: usize) -> VMResult<&mut CollectionSlot> {
+    pub fn slot_mut(&mut self, slot_id: usize) -> VMResult<&mut CollectionSlot> {
         self.slots
             .get_mut(slot_id)
             .ok_or(VMError::from(format!(
@@ -61,9 +61,9 @@ impl GCS {
         Ok(slot_id)
     }
 
-    pub fn free(&mut self, slot_id: usize) -> VMResult<()> {
+    pub fn try_free(&mut self, slot_id: usize) -> VMResult<()> {
         let owners = {
-            let slot = self.collection_mut(slot_id)?;
+            let slot = self.slot_mut(slot_id)?;
             slot.remove_owner()?;
 
             slot.owners
@@ -77,27 +77,23 @@ impl GCS {
         Ok(())
     }
 
-    pub fn add_owner(&mut self, variable: &Variable) -> VMResult<()> {
-        if !variable.is_collection() {
-            return Ok(());
+    pub fn string(&self, slot_id: usize) -> VMResult<&str> {
+        let slot = self.slot(slot_id)?;
+
+        if let Collection::String(string) = &slot.slot {
+            Ok(string)
+        } else {
+            Err(VMError::from(format!("Slot {} is not a string", slot_id)))
         }
-
-        let slot_id = variable.value as usize;
-        let slot = self.collection_mut(slot_id)?;
-        slot.add_owner()?;
-
-        Ok(())
     }
 
-    pub fn remove_owner(&mut self, variable: &Variable) -> VMResult<()> {
-        if !variable.is_collection() {
-            return Ok(());
+    pub fn stack(&self, slot_id: usize) -> VMResult<&Stack> {
+        let slot = self.slot(slot_id)?;
+
+        if let Collection::Stack(stack) = &slot.slot {
+            Ok(stack)
+        } else {
+            Err(VMError::from(format!("Slot {} is not a stack", slot_id)))
         }
-
-        let slot_id = variable.value as usize;
-        let slot = self.collection_mut(slot_id)?;
-        slot.remove_owner()?;
-
-        Ok(())
     }
 }

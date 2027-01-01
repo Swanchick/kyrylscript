@@ -16,7 +16,7 @@ fn add_collection_simple() -> VMResult<()> {
 
     assert_eq!(collection_id, 0);
     assert_eq!(gcs.slots.len(), 1);
-    assert_eq!(gcs.collection(collection_id)?.owners, 1);
+    assert_eq!(gcs.slot(collection_id)?.owners, 1);
 
     Ok(())
 }
@@ -37,7 +37,7 @@ fn add_collection_with_free_storage() -> VMResult<()> {
 
     assert_eq!(collection_id, 0);
     assert_eq!(gcs.slots.len(), 1);
-    assert_eq!(gcs.collection(collection_id)?.owners, 1);
+    assert_eq!(gcs.slot(collection_id)?.owners, 1);
 
     Ok(())
 }
@@ -54,7 +54,7 @@ fn free_storage_if_one() -> VMResult<()> {
         free_slots: Vec::new(),
     };
 
-    gcs.free(0)?;
+    gcs.try_free(0)?;
 
     assert_eq!(gcs.slots.len(), 1);
     assert_eq!(gcs.slots.get(0).unwrap(), &None);
@@ -81,7 +81,7 @@ fn free_storage_if_two() -> VMResult<()> {
         free_slots: Vec::new(),
     };
 
-    gcs.free(0)?;
+    gcs.try_free(0)?;
 
     assert_eq!(gcs.slots.len(), 1);
     assert_eq!(gcs.slots.get(0).unwrap().as_ref().unwrap(), &test_slot);
