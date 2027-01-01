@@ -10,7 +10,6 @@ use crate::environment::variable::{
 };
 use crate::gcs::{Collection, CollectionSlot, GCS, Stack, Variable};
 
-use crate::runner::ir::instructions::{BWAND, BWOR, SHL, SHR, XOR};
 use crate::runner::runner_status::RunnerStatus;
 use crate::types::{CollectionId, Pointer, Slot, StorageId};
 use crate::vm_helper::VMHelperNew;
@@ -20,10 +19,10 @@ use super::call_stack::CallStack;
 use super::data_size::{DWORD, DataSize32, DataSize64, INSTRUCTION, QWORD};
 use super::ir::byte_reader::ByteReader;
 use super::ir::instructions::{
-    ADD, AND, ASC, ASN, ASV, ASV8, ASV16, CALL, CLR, CPY, DEC, DIV, EQ, FREE, FREE8, FREE16, GE,
-    GT, INC, JMP, JNZ, JZ, LBF, LBT, LDC, LDC8, LDC16, LDCP, LDCP8, LDCP16, LDF, LDFC, LDFN, LDI,
-    LDI8, LDI16, LDI32, LDN, LDS, LDV, LDV8, LDV16, LE, LEN, LT, MUL, NCALL, NE, NOT, OR, RET, STR,
-    SUB,
+    ADD, AND, ASC, ASN, ASV, ASV8, ASV16, BWAND, BWOR, CALL, CLR, CPY, DEC, DIV, EQ, FREE, FREE8,
+    FREE16, GE, GT, INC, JMP, JNZ, JZ, LBF, LBT, LDC, LDC8, LDC16, LDCP, LDCP8, LDCP16, LDF, LDFC,
+    LDFN, LDI, LDI8, LDI16, LDI32, LDN, LDS, LDV, LDV8, LDV16, LE, LEN, LT, MUL, NCALL, NE, NOT,
+    OR, RET, SHL, SHR, STR, SUB, XOR,
 };
 
 #[derive(Debug)]
@@ -135,17 +134,17 @@ impl RunnerNew {
 
         self.step(data_size.instruction_size())
     }
-    //
-    //     fn jump(&mut self, reader: ByteReader) -> VMResult<()> {
-    //         let offset = reader.parse_i32()? as isize;
-    //
-    //         self.pc = self
-    //             .pc
-    //             .checked_add_signed(offset)
-    //             .ok_or("Out of program bounding")?;
-    //
-    //         Ok(())
-    //     }
+
+    fn jump(&mut self, reader: ByteReader) -> VMResult<()> {
+        let offset = reader.parse_i32()? as isize;
+
+        self.pc = self
+            .pc
+            .checked_add_signed(offset)
+            .ok_or("Out of program bounding")?;
+
+        Ok(())
+    }
     //
     //     fn add_strings(
     //         gvs: &mut GVS,
@@ -919,7 +918,7 @@ impl RunnerNew {
             LDV8 => self.load_var(gcs, reader, DataSize32::Byte),
             LDV16 => self.load_var(gcs, reader, DataSize32::Word),
             LDV => self.load_var(gcs, reader, DataSize32::DWord),
-            // JMP => self.jump(reader),
+            JMP => self.jump(reader),
             // ADD => self.add(gvs),
             // SUB => self.minus(gvs),
             // MUL => self.mul(gvs),

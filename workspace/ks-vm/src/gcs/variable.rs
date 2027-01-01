@@ -1,5 +1,3 @@
-use crate::types::CollectionId;
-
 use crate::{VMError, VMResult};
 
 use super::function::Function;

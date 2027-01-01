@@ -215,79 +215,50 @@ fn load_var() -> VMResult<()> {
 
     Ok(())
 }
-//
-// #[test]
-// fn load_var_invalid_storage_id() -> VMResult<()> {
-//     let storage_id = 5;
-//     let runner =
-//         KsDriver::runner_default(None, Some(Stack::from(vec![storage_id])), None, None, None);
-//
-//     let err = KsDriver::runner_configured(runner, None, vec![LDV8, 0]).unwrap_err();
-//     assert_eq!(
-//         err,
-//         VMError::from(format!("Cannot access variable {}", storage_id))
-//     );
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn load_var_invalid_slot() -> VMResult<()> {
-//     let slot = 10;
-//
-//     let err = KsDriver::runner(vec![LDV8, slot as u8]).unwrap_err();
-//     assert_eq!(
-//         err,
-//         VMError::from(format!("Cannot get storage_id by slot {}", slot))
-//     );
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn jump_positive() -> VMResult<()> {
-//     let runner = KsDriver::runner_default(None, None, None, None, None);
-//     let jump_offset = 32;
-//
-//     let driver = KsDriver::runner_configured(runner, None, vec![JMP, jump_offset as u8, 0, 0, 0])?;
-//
-//     assert_eq!(driver.runner.pc, jump_offset as Pointer);
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn jump_negative() -> VMResult<()> {
-//     let initial_pc = 6;
-//     let jump_offset = -5;
-//     let le_jump_offset = (-5i32).to_le_bytes();
-//
-//     let runner = KsDriver::runner_default(None, None, Some(initial_pc), None, None);
-//     let driver = KsDriver::runner_configured(
-//         runner,
-//         None,
-//         vec![
-//             0x0,
-//             0x0,
-//             0x0,
-//             0x0,
-//             0x0,
-//             0x0,
-//             JMP,
-//             le_jump_offset[0],
-//             le_jump_offset[1],
-//             le_jump_offset[2],
-//             le_jump_offset[3],
-//         ],
-//     )?;
-//
-//     assert_eq!(
-//         driver.runner.pc,
-//         initial_pc.saturating_add_signed(jump_offset as isize) as Pointer
-//     );
-//
-//     Ok(())
-// }
+
+#[test]
+fn jump_positive() -> VMResult<()> {
+    let jump_offset = 32;
+
+    let helper = RunnerDriverNew::runner(vec![JMP, jump_offset as u8, 0, 0, 0])?;
+
+    assert_eq!(helper.runner.pc, jump_offset as Pointer);
+
+    Ok(())
+}
+
+#[test]
+fn jump_negative() -> VMResult<()> {
+    let initial_pc = 6;
+    let jump_offset = -5;
+    let le_jump_offset = (-5i32).to_le_bytes();
+
+    let runner = RunnerDriverNew::runner_configured(None, None, Some(initial_pc), None, None);
+    let helper = RunnerDriverNew::vm(
+        runner,
+        None,
+        vec![
+            0x0,
+            0x0,
+            0x0,
+            0x0,
+            0x0,
+            0x0,
+            JMP,
+            le_jump_offset[0],
+            le_jump_offset[1],
+            le_jump_offset[2],
+            le_jump_offset[3],
+        ],
+    )?;
+
+    assert_eq!(
+        helper.runner.pc,
+        initial_pc.saturating_add_signed(jump_offset as isize) as Pointer
+    );
+
+    Ok(())
+}
 //
 // operation!(add, vec![ADD], +);
 //
