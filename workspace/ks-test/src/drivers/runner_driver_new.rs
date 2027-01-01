@@ -147,40 +147,25 @@ impl RunnerDriverNew {
             None,
             None,
         );
-        //         let driver = Self::vm(runner, None, instruction)?;
-        //
-        //         if driver.runner.pc != 1 {
-        //             return Err(VMError::from("Wrong pc"));
-        //         }
-        //
-        //         if driver.runner.acc.len() != 1 {
-        //             return Err(VMError::from("Wrong acc size"));
-        //         }
-        //
-        //         if driver.runner.acc.variable(0).unwrap() != &2 {
-        //             return Err(VMError::from("Acc doesn't have the variable"));
-        //         }
-        //
-        //         let gvs_variable1_left = driver.gvs.storage[0].clone().unwrap();
-        //         let gvs_variable1_right = driver.gvs.storage[1].clone().unwrap();
-        //         let gvs_variable1_result = driver.gvs.storage[2].clone().unwrap();
-        //
-        //         if gvs_variable1_left.owners != 1 {
-        //             return Err(VMError::from("Left varaible has wrong amount of owners"));
-        //         }
-        //
-        //         if gvs_variable1_right.owners != 1 {
-        //             return Err(VMError::from("Right varaible has wrong amount of owners"));
-        //         }
-        //
-        //         if gvs_variable1_result != result {
-        //             return Err(VMError::from(format!(
-        //                 "Wrong result {:?}",
-        //                 gvs_variable1_result
-        //             )));
-        //         }
-        //
-        //         Ok(())
-        todo!()
+        let driver = Self::vm(runner, None, instruction)?;
+
+        if driver.runner.pc != 1 {
+            return Err(VMError::from("Wrong pc"));
+        }
+
+        if driver.runner.acc.len() != 1 {
+            return Err(VMError::from("Wrong acc size"));
+        }
+
+        let variable1_result = driver.runner.acc.variable(0)?.clone();
+
+        if variable1_result != result {
+            return Err(VMError::from(format!(
+                "Wrong result {:?}",
+                variable1_result
+            )));
+        }
+
+        Ok(())
     }
 }

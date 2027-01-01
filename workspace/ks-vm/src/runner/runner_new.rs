@@ -145,136 +145,100 @@ impl RunnerNew {
 
         Ok(())
     }
-    //
-    //     fn add_strings(
-    //         gvs: &mut GVS,
-    //         left: CollectionId,
-    //         right: CollectionId,
-    //     ) -> VMResult<CollectionId> {
-    //         let mut left = gvs.collection_string(left)?.to_string();
-    //         let right = gvs.collection_string(right)?;
-    //
-    //         left.push_str(right);
-    //         let collection_id = gvs.collection_store_string(left);
-    //
-    //         Ok(collection_id)
-    //     }
-    //
-    //     fn add(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         let right = self.acc.pop(gvs)?;
-    //         let left = self.acc.pop(gvs)?;
-    //
-    //         let variable = match (left.value_type, right.value_type) {
-    //             (INT_TYPE, INT_TYPE) => Ok(Variable::from(left.value as i64 + right.value as i64)),
-    //             (INT_TYPE, FLOAT_TYPE) | (FLOAT_TYPE, INT_TYPE) | (FLOAT_TYPE, FLOAT_TYPE) => {
-    //                 Ok(Variable::from(left.as_f64()? + right.as_f64()?))
-    //             }
-    //             (STRING_TYPE, STRING_TYPE) => {
-    //                 let collection_id = Self::add_strings(
-    //                     gvs,
-    //                     left.value as CollectionId,
-    //                     right.value as CollectionId,
-    //                 )?;
-    //                 Ok(Variable::string(collection_id))
-    //             }
-    //             _ => Err("Invalid type"),
-    //         }?;
-    //
-    //         self.acc.push(gvs, variable)?;
-    //
-    //         self.step(INSTRUCTION)
-    //     }
-    //
-    //     fn binary_op<RI, RF>(
-    //         &mut self,
-    //         gvs: &mut GVS,
-    //         operation_int: impl Fn(i64, i64) -> RI,
-    //         operation_float: impl Fn(f64, f64) -> RF,
-    //     ) -> VMResult<()>
-    //     where
-    //         Variable: From<RI> + From<RF>,
-    //     {
-    //         let right = self.acc.pop(gvs)?;
-    //         let left = self.acc.pop(gvs)?;
-    //
-    //         let variable = match (left.value_type, right.value_type) {
-    //             (INT_TYPE, INT_TYPE) => Ok(Variable::from(operation_int(
-    //                 left.value as i64,
-    //                 right.value as i64,
-    //             ))),
-    //             (INT_TYPE, FLOAT_TYPE) | (FLOAT_TYPE, INT_TYPE) | (FLOAT_TYPE, FLOAT_TYPE) => Ok(
-    //                 Variable::from(operation_float(left.as_f64()?, right.as_f64()?)),
-    //             ),
-    //             _ => Err("Invalid type"),
-    //         }?;
-    //
-    //         self.acc.push(gvs, variable)?;
-    //
-    //         self.step(INSTRUCTION)
-    //     }
-    //
-    //     fn minus(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.binary_op(gvs, |l, r| l - r, |l, r| l - r)?;
-    //         Ok(())
-    //     }
-    //
-    //     fn mul(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.binary_op(gvs, |l, r| l * r, |l, r| l * r)?;
-    //         Ok(())
-    //     }
-    //
-    //     fn check_zero_division(&self, gvs: &mut GVS) -> VMResult<()> {
-    //         let variable = self.acc.last(gvs)?;
-    //         let float_value = variable.as_f64()?;
-    //
-    //         if (variable.value_type == INT_TYPE || variable.value_type == FLOAT_TYPE)
-    //             && float_value == 0.0
-    //         {
-    //             return Err(VMError::from("Zero division error"));
-    //         }
-    //
-    //         Ok(())
-    //     }
-    //
-    //     fn div(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.check_zero_division(gvs)?;
-    //         let right = self.acc.pop(gvs)?;
-    //         let left = self.acc.pop(gvs)?;
-    //
-    //         let variable = match (left.value_type, right.value_type) {
-    //             (INT_TYPE, INT_TYPE)
-    //             | (INT_TYPE, FLOAT_TYPE)
-    //             | (FLOAT_TYPE, INT_TYPE)
-    //             | (FLOAT_TYPE, FLOAT_TYPE) => Ok(Variable::from(left.as_f64()? / right.as_f64()?)),
-    //             _ => Err("Invalid type"),
-    //         }?;
-    //
-    //         self.acc.push(gvs, variable)?;
-    //
-    //         self.step(INSTRUCTION)
-    //     }
-    //
-    //     fn greater_eq(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.binary_op(gvs, |l, r| l >= r, |l, r| l >= r)?;
-    //         Ok(())
-    //     }
-    //
-    //     fn greater(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.binary_op(gvs, |l, r| l > r, |l, r| l > r)?;
-    //         Ok(())
-    //     }
-    //
-    //     fn less_eq(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.binary_op(gvs, |l, r| l <= r, |l, r| l <= r)?;
-    //         Ok(())
-    //     }
-    //
-    //     fn less(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         self.binary_op(gvs, |l, r| l < r, |l, r| l < r)?;
-    //         Ok(())
-    //     }
-    //
-    //     fn equal(&mut self, gvs: &mut GVS) -> VMResult<Variable> {
+
+    fn binary_op<RI, RF>(
+        &mut self,
+        operation_int: impl Fn(i64, i64) -> RI,
+        operation_float: impl Fn(f64, f64) -> RF,
+    ) -> VMResult<()>
+    where
+        Variable: From<RI> + From<RF>,
+    {
+        let right = self.acc.pop()?;
+        let left = self.acc.pop()?;
+
+        let variable = match (left.value_type, right.value_type) {
+            (INT_TYPE, INT_TYPE) => Ok(Variable::from(operation_int(
+                left.value as i64,
+                right.value as i64,
+            ))),
+            (INT_TYPE, FLOAT_TYPE) | (FLOAT_TYPE, INT_TYPE) | (FLOAT_TYPE, FLOAT_TYPE) => Ok(
+                Variable::from(operation_float(left.as_f64()?, right.as_f64()?)),
+            ),
+            _ => Err("Invalid type"),
+        }?;
+
+        self.acc.push(variable);
+
+        self.step(INSTRUCTION)
+    }
+
+    fn add(&mut self) -> VMResult<()> {
+        self.binary_op(|l, r| l + r, |l, r| l + r)?;
+        Ok(())
+    }
+
+    fn minus(&mut self) -> VMResult<()> {
+        self.binary_op(|l, r| l - r, |l, r| l - r)?;
+        Ok(())
+    }
+
+    fn mul(&mut self) -> VMResult<()> {
+        self.binary_op(|l, r| l * r, |l, r| l * r)?;
+        Ok(())
+    }
+
+    fn check_zero_division(&self) -> VMResult<()> {
+        let variable = self.acc.last()?;
+        let float_value = variable.as_f64()?;
+
+        if (variable.value_type == INT_TYPE || variable.value_type == FLOAT_TYPE)
+            && float_value == 0.0
+        {
+            return Err(VMError::from("Zero division error"));
+        }
+
+        Ok(())
+    }
+
+    fn div(&mut self) -> VMResult<()> {
+        self.check_zero_division()?;
+        let right = self.acc.pop()?;
+        let left = self.acc.pop()?;
+
+        let variable = match (left.value_type, right.value_type) {
+            (INT_TYPE, INT_TYPE)
+            | (INT_TYPE, FLOAT_TYPE)
+            | (FLOAT_TYPE, INT_TYPE)
+            | (FLOAT_TYPE, FLOAT_TYPE) => Ok(Variable::from(left.as_f64()? / right.as_f64()?)),
+            _ => Err("Invalid type"),
+        }?;
+
+        self.acc.push(variable);
+        self.step(INSTRUCTION)
+    }
+
+    fn greater_eq(&mut self) -> VMResult<()> {
+        self.binary_op(|l, r| l >= r, |l, r| l >= r)?;
+        Ok(())
+    }
+
+    fn greater(&mut self) -> VMResult<()> {
+        self.binary_op(|l, r| l > r, |l, r| l > r)?;
+        Ok(())
+    }
+
+    fn less_eq(&mut self) -> VMResult<()> {
+        self.binary_op(|l, r| l <= r, |l, r| l <= r)?;
+        Ok(())
+    }
+
+    fn less(&mut self) -> VMResult<()> {
+        self.binary_op(|l, r| l < r, |l, r| l < r)?;
+        Ok(())
+    }
+
+    //     fn equal(&mut self) -> VMResult<Variable> {
     //         let right = self.acc.pop(gvs)?;
     //         let left = self.acc.pop(gvs)?;
     //
@@ -919,15 +883,15 @@ impl RunnerNew {
             LDV16 => self.load_var(gcs, reader, DataSize32::Word),
             LDV => self.load_var(gcs, reader, DataSize32::DWord),
             JMP => self.jump(reader),
-            // ADD => self.add(gvs),
-            // SUB => self.minus(gvs),
-            // MUL => self.mul(gvs),
-            // DIV => self.div(gvs),
-            // EQ => self.eq(gvs),
-            // GE => self.greater_eq(gvs),
-            // GT => self.greater(gvs),
-            // LE => self.less_eq(gvs),
-            // LT => self.less(gvs),
+            ADD => self.add(),
+            SUB => self.minus(),
+            MUL => self.mul(),
+            DIV => self.div(),
+            // EQ => self.eq(),
+            GE => self.greater_eq(),
+            GT => self.greater(),
+            LE => self.less_eq(),
+            LT => self.less(),
             // NE => self.not_eq(gvs),
             // AND => self.and(gvs),
             // OR => self.or(gvs),

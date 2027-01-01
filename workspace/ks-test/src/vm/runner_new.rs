@@ -13,7 +13,7 @@ use ks_vm::gcs::{Collection, CollectionSlot, GCS, Stack, Variable};
 
 use ks_core::compiler::instructions::Instruction;
 
-use crate::drivers::utils::operation;
+use crate::drivers::operation::operation;
 use crate::drivers::{KsDriver, RunnerDriverNew};
 use paste::paste;
 
@@ -259,160 +259,92 @@ fn jump_negative() -> VMResult<()> {
 
     Ok(())
 }
+
+operation!(add, vec![ADD], +);
+
+operation!(minus, vec![SUB], -);
+operation!(mul, vec![MUL], *);
+
+#[test]
+fn div_int_int() -> VMResult<()> {
+    let int_left = 10;
+    let int_right = 20;
+
+    let variable_left = Variable::from(int_left);
+    let variable_right = Variable::from(int_right);
+    let variable_result = Variable::from(int_left as f64 / int_right as f64);
+
+    RunnerDriverNew::operation_test(variable_left, variable_right, variable_result, vec![DIV])?;
+
+    Ok(())
+}
 //
-// operation!(add, vec![ADD], +);
+#[test]
+fn div_int_float() -> VMResult<()> {
+    let int_left = 10;
+    let float_right = 3.14;
+
+    let variable_left = Variable::from(int_left);
+    let variable_right = Variable::from(float_right);
+    let variable_result = Variable::from((int_left as f64) / float_right);
+
+    RunnerDriverNew::operation_test(variable_left, variable_right, variable_result, vec![DIV])?;
+
+    Ok(())
+}
+
+#[test]
+fn div_float_int() -> VMResult<()> {
+    let float_left = 3.14;
+    let int_right = 10;
+
+    let variable_left = Variable::from(float_left);
+    let variable_right = Variable::from(int_right);
+    let variable_result = Variable::from(float_left / (int_right as f64));
+
+    RunnerDriverNew::operation_test(variable_left, variable_right, variable_result, vec![DIV])?;
+
+    Ok(())
+}
 //
-// #[test]
-// fn add_string_string() -> VMResult<()> {
-//     let string_left = String::from("Hello,");
-//     let string_right = String::from(" world!");
-//     let string_result = format!("{}{}", string_left, string_right);
+#[test]
+fn div_float_float() -> VMResult<()> {
+    let float_left = 3.14;
+    let float_right = 1.23;
+
+    let mut variable_left = Variable::from(float_left);
+    let mut variable_right = Variable::from(float_right);
+    let mut variable_result = Variable::from(float_left / float_right);
+
+    RunnerDriverNew::operation_test(variable_left, variable_right, variable_result, vec![DIV])?;
+
+    Ok(())
+}
 //
-//     let mut variable_left = Variable::string(0);
-//     variable_left.owners = 2;
-//     let mut variable_right = Variable::string(1);
-//     variable_right.owners = 2;
-//     let mut variable_result = Variable::string(2);
-//     variable_result.owners = 1;
-//
-//     let runner = KsDriver::runner_default(
-//         Some(Stack::from(vec![0, 1])),
-//         Some(Stack::from(vec![0, 1])),
-//         None,
-//         None,
-//         None,
-//     );
-//     let gvs = KsDriver::gvs_storage(
-//         Some(vec![Some(variable_left), Some(variable_right)]),
-//         Some(vec![
-//             Collection::String(string_left),
-//             Collection::String(string_right),
-//         ]),
-//         None,
-//         None,
-//     );
-//
-//     let driver = KsDriver::runner_configured(runner, gvs, vec![ADD])?;
-//
-//     assert_eq!(driver.runner.pc, 1);
-//     assert_eq!(driver.runner.acc.len(), 1);
-//     assert_eq!(driver.runner.acc.get(0), Some(&2));
-//
-//     let gvs_variable1_left = driver.gvs.storage[0].clone().unwrap();
-//     let gvs_variable1_right = driver.gvs.storage[1].clone().unwrap();
-//     let gvs_variable1_result = driver.gvs.storage[2].clone().unwrap();
-//
-//     assert_eq!(gvs_variable1_left.owners, 1);
-//     assert_eq!(gvs_variable1_right.owners, 1);
-//
-//     assert_eq!(driver.gvs.collections[2], Collection::String(string_result));
-//     assert_eq!(gvs_variable1_result, variable_result);
-//     Ok(())
-// }
-//
-// operation!(minus, vec![SUB], -);
-// operation!(mul, vec![MUL], *);
-//
-// #[test]
-// fn div_int_int() -> VMResult<()> {
-//     let int_left = 10;
-//     let int_right = 20;
-//
-//     let mut variable_left = Variable::from(int_left);
-//     variable_left.owners = 2;
-//     let mut variable_right = Variable::from(int_right);
-//     variable_right.owners = 2;
-//     let mut variable_result = Variable::from(int_left as f64 / int_right as f64);
-//     variable_result.owners = 1;
-//
-//     KsDriver::operation_test(variable_left, variable_right, variable_result, vec![DIV])?;
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn div_int_float() -> VMResult<()> {
-//     let int_left = 10;
-//     let float_right = 3.14;
-//
-//     let mut variable_left = Variable::from(int_left);
-//     variable_left.owners = 2;
-//     let mut variable_right = Variable::from(float_right);
-//     variable_right.owners = 2;
-//     let mut variable_result = Variable::from((int_left as f64) / float_right);
-//     variable_result.owners = 1;
-//
-//     KsDriver::operation_test(variable_left, variable_right, variable_result, vec![DIV])?;
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn div_float_int() -> VMResult<()> {
-//     let float_left = 3.14;
-//     let int_right = 10;
-//
-//     let mut variable_left = Variable::from(float_left);
-//     variable_left.owners = 2;
-//     let mut variable_right = Variable::from(int_right);
-//     variable_right.owners = 2;
-//     let mut variable_result = Variable::from(float_left / (int_right as f64));
-//     variable_result.owners = 1;
-//
-//     KsDriver::operation_test(variable_left, variable_right, variable_result, vec![DIV])?;
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn div_float_float() -> VMResult<()> {
-//     let float_left = 3.14;
-//     let float_right = 1.23;
-//
-//     let mut variable_left = Variable::from(float_left);
-//     variable_left.owners = 2;
-//     let mut variable_right = Variable::from(float_right);
-//     variable_right.owners = 2;
-//     let mut variable_result = Variable::from(float_left / float_right);
-//     variable_result.owners = 1;
-//
-//     KsDriver::operation_test(variable_left, variable_right, variable_result, vec![DIV])?;
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn div_zero_division_error() -> VMResult<()> {
-//     let float_left = 3.14;
-//     let float_right = 0.0;
-//
-//     let mut variable_left = Variable::from(float_left);
-//     variable_left.owners = 2;
-//     let mut variable_right = Variable::from(float_right);
-//     variable_right.owners = 2;
-//
-//     let runner = KsDriver::runner_default(
-//         Some(Stack::from(vec![0, 1])),
-//         Some(Stack::from(vec![0, 1])),
-//         None,
-//         None,
-//         None,
-//     );
-//     let gvs = KsDriver::gvs_storage(
-//         Some(vec![Some(variable_left), Some(variable_right)]),
-//         None,
-//         None,
-//         None,
-//     );
-//
-//     let err = KsDriver::runner_configured(runner, gvs, vec![DIV]).unwrap_err();
-//
-//     assert_eq!(err, VMError::from("Zero division error"));
-//
-//     Ok(())
-// }
-//
-// operation!(eq, vec![EQ], ==);
+#[test]
+fn div_zero_division_error() -> VMResult<()> {
+    let float_left = 3.14;
+    let float_right = 0.0;
+
+    let variable_left = Variable::from(float_left);
+    let variable_right = Variable::from(float_right);
+
+    let runner = RunnerDriverNew::runner_configured(
+        Some(Stack::from(vec![variable_left, variable_right])),
+        None,
+        None,
+        None,
+        None,
+    );
+
+    let err = RunnerDriverNew::vm(runner, None, vec![DIV]).unwrap_err();
+
+    assert_eq!(err, VMError::from("Zero division error"));
+
+    Ok(())
+}
+
+operation!(eq, vec![EQ], ==);
 //
 // #[test]
 // fn eq_string_string() -> VMResult<()> {

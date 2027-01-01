@@ -51,4 +51,18 @@ impl Stack {
             .pop()
             .ok_or(VMError::from("Nothing to pop, the stack is empty"))
     }
+
+    pub fn len(&self) -> usize {
+        self.variables.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.variables.is_empty()
+    }
+
+    pub fn last(&self) -> VMResult<&Variable> {
+        self.variables
+            .last()
+            .ok_or(VMError::from("The stack is empty"))
+    }
 }
