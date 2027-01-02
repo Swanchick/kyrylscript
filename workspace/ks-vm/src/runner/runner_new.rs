@@ -326,58 +326,62 @@ impl RunnerNew {
         self.step(INSTRUCTION)
     }
 
-    //     fn increment(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         let variable = self.acc.last_mut(gvs)?;
-    //
-    //         variable.value = match variable.value_type {
-    //             INT_TYPE => {
-    //                 let mut value = variable.value as i64;
-    //                 value += 1;
-    //
-    //                 Ok(value as u64)
-    //             }
-    //             FLOAT_TYPE => {
-    //                 let mut value = variable.as_f64()?;
-    //                 value += 1.0;
-    //                 Ok(value.to_bits())
-    //             }
-    //             _ => Err("Invalid value_type for increment operator"),
-    //         }?;
-    //
-    //         self.step(INSTRUCTION)
-    //     }
-    //
-    //     fn decrement(&mut self, gvs: &mut GVS) -> VMResult<()> {
-    //         let variable = self.acc.last_mut(gvs)?;
-    //
-    //         variable.value = match variable.value_type {
-    //             INT_TYPE => {
-    //                 let mut value = variable.value as i64;
-    //                 value -= 1;
-    //
-    //                 Ok(value as u64)
-    //             }
-    //             FLOAT_TYPE => {
-    //                 let mut value = variable.as_f64()?;
-    //                 value -= 1.0;
-    //                 Ok(value.to_bits())
-    //             }
-    //             _ => Err("Invalid value_type for decrement operator"),
-    //         }?;
-    //
-    //         self.step(INSTRUCTION)
-    //     }
-    //
-    //     fn clone_string(&mut self, gvs: &mut GVS, variable: &mut Variable) -> VMResult<()> {
-    //         let collection_id = variable.value as CollectionId;
-    //         let string = gvs.collection_string(collection_id)?;
-    //         let collection_id = gvs.collection_store_string(string.to_string());
+    fn increment(&mut self) -> VMResult<()> {
+        let mut variable = self.acc.pop()?;
+
+        variable.value = match variable.value_type {
+            INT_TYPE => {
+                let mut value = variable.value as i64;
+                value += 1;
+
+                Ok(value as u64)
+            }
+            FLOAT_TYPE => {
+                let mut value = variable.as_f64()?;
+                value += 1.0;
+                Ok(value.to_bits())
+            }
+            _ => Err("Invalid value_type for increment operator"),
+        }?;
+
+        self.acc.push(variable);
+
+        self.step(INSTRUCTION)
+    }
+
+    fn decrement(&mut self) -> VMResult<()> {
+        let mut variable = self.acc.pop()?;
+
+        variable.value = match variable.value_type {
+            INT_TYPE => {
+                let mut value = variable.value as i64;
+                value -= 1;
+
+                Ok(value as u64)
+            }
+            FLOAT_TYPE => {
+                let mut value = variable.as_f64()?;
+                value -= 1.0;
+                Ok(value.to_bits())
+            }
+            _ => Err("Invalid value_type for decrement operator"),
+        }?;
+
+        self.acc.push(variable);
+
+        self.step(INSTRUCTION)
+    }
+
+    //     fn clone_string(&mut self, gcs: &mut GCS, variable: &mut Variable) -> VMResult<()> {
+    //         let slot_id = variable.value as usize;
+    //         let string = gcs.string(slot_id)?;
+    //         let collection_id = gcs.collection_store_string(string.to_string());
     //
     //         variable.value = collection_id as u64;
     //         Ok(())
     //     }
     //
-    //     fn clone_stack(&mut self, gvs: &mut GVS, variable: &mut Variable) -> VMResult<()> {
+    //     fn clone_stack(&mut self, gcs: &mut GCS, variable: &mut Variable) -> VMResult<()> {
     //         let collection_id = variable.value as CollectionId;
     //         let stack = gvs.collection_stack(collection_id)?.to_vec();
     //
@@ -396,7 +400,7 @@ impl RunnerNew {
     //
     //         Ok(())
     //     }
-    //
+
     //     fn clone(&mut self, gvs: &mut GVS) -> VMResult<()> {
     //         let mut variable = self.acc.pop(gvs)?;
     //         variable.owners = 0;
@@ -412,22 +416,29 @@ impl RunnerNew {
     //         self.step(INSTRUCTION)
     //     }
     //
-    //     fn load_collection(
-    //         &mut self,
-    //         gvs: &mut GVS,
-    //         reader: ByteReader,
-    //         data_size: DataSize32,
-    //     ) -> VMResult<()> {
-    //         let size = reader.from_data_size_32(&data_size)? as u32;
-    //
-    //         let mut stack = self.acc.size_pop(size);
-    //         stack.reverse();
-    //         let collection_id = gvs.collection_store_stack(stack);
-    //
-    //         self.acc.push(gvs, Variable::collection(collection_id))?;
-    //
-    //         self.step(data_size.instruction_size())
-    //     }
+    fn load_collection(
+        &mut self,
+        gcs: &mut GCS,
+        reader: ByteReader,
+        data_size: DataSize32,
+    ) -> VMResult<()> {
+        let size = reader.from_data_size_32(&data_size)? as u32;
+
+        let mut stack: Vec<Variable> = Vec::with_capacity(size as usize);
+
+        for _ in 0..size {
+            stack.push(self.acc.pop()?);
+        }
+        stack.reverse();
+
+        let stack = Stack::from(stack);
+        let slot = CollectionSlot::stack(stack);
+
+        let slot_id = gcs.register(slot)?;
+        self.acc.push(Variable::stack(slot_id));
+
+        self.step(data_size.instruction_size())
+    }
     //
     //     fn store(&mut self) -> VMResult<()> {
     //         let storage_id = self.acc.data.pop().ok_or("No storage_id in acc stack")?;
@@ -908,8 +919,8 @@ impl RunnerNew {
             SHL => self.shl(),
             SHR => self.shr(),
             NOT => self.not(),
-            // INC => self.increment(gvs),
-            // DEC => self.decrement(gvs),
+            INC => self.increment(),
+            DEC => self.decrement(),
             // CPY => self.clone(gvs),
             // LDC8 => self.load_collection(gvs, reader, DataSize32::Byte),
             // LDC16 => self.load_collection(gvs, reader, DataSize32::Word),

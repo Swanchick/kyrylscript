@@ -529,202 +529,158 @@ fn not_eq_string_string() -> VMResult<()> {
 
     Ok(())
 }
-//
-// #[test]
-// fn and_true() -> VMResult<()> {
-//     let left = true;
-//     let right = true;
-//
-//     let mut variable_left = Variable::from(left);
-//     variable_left.owners = 2;
-//     let mut variable_right = Variable::from(right);
-//     variable_right.owners = 2;
-//     let mut variable_result = Variable::from(left && right);
-//     variable_result.owners = 1;
-//
-//     KsDriver::operation_test(variable_left, variable_right, variable_result, vec![AND])?;
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn and_false() -> VMResult<()> {
-//     let left = true;
-//     let right = false;
-//
-//     let mut variable_left = Variable::from(left);
-//     variable_left.owners = 2;
-//     let mut variable_right = Variable::from(right);
-//     variable_right.owners = 2;
-//     let mut variable_result = Variable::from(left && right);
-//     variable_result.owners = 1;
-//
-//     KsDriver::operation_test(variable_left, variable_right, variable_result, vec![AND])?;
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn or_true() -> VMResult<()> {
-//     let left = false;
-//     let right = true;
-//
-//     let mut variable_left = Variable::from(left);
-//     variable_left.owners = 2;
-//     let mut variable_right = Variable::from(right);
-//     variable_right.owners = 2;
-//     let mut variable_result = Variable::from(left || right);
-//     variable_result.owners = 1;
-//
-//     KsDriver::operation_test(variable_left, variable_right, variable_result, vec![OR])?;
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn or_false() -> VMResult<()> {
-//     let left = false;
-//     let right = false;
-//
-//     let mut variable_left = Variable::from(left);
-//     variable_left.owners = 2;
-//     let mut variable_right = Variable::from(right);
-//     variable_right.owners = 2;
-//     let mut variable_result = Variable::from(left || right);
-//     variable_result.owners = 1;
-//
-//     KsDriver::operation_test(variable_left, variable_right, variable_result, vec![OR])?;
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn not_true() -> VMResult<()> {
-//     let value = true;
-//
-//     let mut variable_left = Variable::from(value);
-//     variable_left.owners = 2;
-//     let mut variable_result = Variable::from(!value);
-//     variable_result.owners = 1;
-//
-//     let gvs = KsDriver::gvs_storage(Some(vec![Some(variable_left)]), None, None, None);
-//     let runner = KsDriver::runner_default(
-//         Some(Stack::from(vec![0])),
-//         Some(Stack::from(vec![0])),
-//         None,
-//         None,
-//         None,
-//     );
-//
-//     let driver = KsDriver::runner_configured(runner, gvs, vec![NOT])?;
-//
-//     assert_eq!(driver.runner.pc, 1);
-//     assert_eq!(driver.runner.acc.len(), 1);
-//     assert_eq!(driver.runner.acc.get(0).unwrap(), &1);
-//
-//     let gvs_variable_value = driver.gvs.storage[0].clone().unwrap();
-//     let gvs_variable_result = driver.gvs.storage[1].clone().unwrap();
-//
-//     assert_eq!(gvs_variable_value.owners, 1);
-//     assert_eq!(gvs_variable_result, variable_result);
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn not_false() -> VMResult<()> {
-//     let value = false;
-//
-//     let mut variable_left = Variable::from(value);
-//     variable_left.owners = 2;
-//     let mut variable_result = Variable::from(!value);
-//     variable_result.owners = 1;
-//
-//     let gvs = KsDriver::gvs_storage(Some(vec![Some(variable_left)]), None, None, None);
-//     let runner = KsDriver::runner_default(
-//         Some(Stack::from(vec![0])),
-//         Some(Stack::from(vec![0])),
-//         None,
-//         None,
-//         None,
-//     );
-//
-//     let driver = KsDriver::runner_configured(runner, gvs, vec![NOT])?;
-//
-//     assert_eq!(driver.runner.pc, 1);
-//     assert_eq!(driver.runner.acc.len(), 1);
-//     assert_eq!(driver.runner.acc.get(0).unwrap(), &1);
-//
-//     let gvs_variable_value = driver.gvs.storage[0].clone().unwrap();
-//     let gvs_variable_result = driver.gvs.storage[1].clone().unwrap();
-//
-//     assert_eq!(gvs_variable_value.owners, 1);
-//     assert_eq!(gvs_variable_result, variable_result);
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn increment() -> VMResult<()> {
-//     let value = 10;
-//
-//     let mut variable_left = Variable::from(value);
-//     variable_left.owners = 2;
-//     let mut variable_result = Variable::from(value + 1);
-//     variable_result.owners = 2;
-//
-//     let gvs = KsDriver::gvs_storage(Some(vec![Some(variable_left)]), None, None, None);
-//     let runner = KsDriver::runner_default(
-//         Some(Stack::from(vec![0])),
-//         Some(Stack::from(vec![0])),
-//         None,
-//         None,
-//         None,
-//     );
-//
-//     let driver = KsDriver::runner_configured(runner, gvs, vec![INC])?;
-//
-//     assert_eq!(driver.runner.pc, 1);
-//     assert_eq!(driver.runner.acc.len(), 1);
-//     assert_eq!(driver.runner.acc.get(0).unwrap(), &0);
-//
-//     let gvs_variable_result = driver.gvs.storage[0].clone().unwrap();
-//
-//     assert_eq!(gvs_variable_result, variable_result);
-//
-//     Ok(())
-// }
-//
-// #[test]
-// fn decrement() -> VMResult<()> {
-//     let value = 10;
-//
-//     let mut variable_left = Variable::from(value);
-//     variable_left.owners = 2;
-//     let mut variable_result = Variable::from(value - 1);
-//     variable_result.owners = 2;
-//
-//     let gvs = KsDriver::gvs_storage(Some(vec![Some(variable_left)]), None, None, None);
-//     let runner = KsDriver::runner_default(
-//         Some(Stack::from(vec![0])),
-//         Some(Stack::from(vec![0])),
-//         None,
-//         None,
-//         None,
-//     );
-//
-//     let driver = KsDriver::runner_configured(runner, gvs, vec![DEC])?;
-//
-//     assert_eq!(driver.runner.pc, 1);
-//     assert_eq!(driver.runner.acc.len(), 1);
-//     assert_eq!(driver.runner.acc.get(0).unwrap(), &0);
-//
-//     let gvs_variable_result = driver.gvs.storage[0].clone().unwrap();
-//
-//     assert_eq!(gvs_variable_result, variable_result);
-//
-//     Ok(())
-// }
+
+#[test]
+fn and_true() -> VMResult<()> {
+    let left = true;
+    let right = true;
+
+    let variable_left = Variable::from(left);
+    let variable_right = Variable::from(right);
+    let variable_result = Variable::from(left && right);
+
+    RunnerDriverNew::operation_test(variable_left, variable_right, variable_result, vec![AND])?;
+
+    Ok(())
+}
+
+#[test]
+fn and_false() -> VMResult<()> {
+    let left = true;
+    let right = false;
+
+    let variable_left = Variable::from(left);
+    let variable_right = Variable::from(right);
+    let variable_result = Variable::from(left && right);
+
+    RunnerDriverNew::operation_test(variable_left, variable_right, variable_result, vec![AND])?;
+
+    Ok(())
+}
+
+#[test]
+fn or_true() -> VMResult<()> {
+    let left = false;
+    let right = true;
+
+    let variable_left = Variable::from(left);
+    let variable_right = Variable::from(right);
+    let variable_result = Variable::from(left || right);
+
+    RunnerDriverNew::operation_test(variable_left, variable_right, variable_result, vec![OR])?;
+
+    Ok(())
+}
+
+#[test]
+fn or_false() -> VMResult<()> {
+    let left = false;
+    let right = false;
+
+    let variable_left = Variable::from(left);
+    let variable_right = Variable::from(right);
+    let variable_result = Variable::from(left || right);
+
+    RunnerDriverNew::operation_test(variable_left, variable_right, variable_result, vec![OR])?;
+
+    Ok(())
+}
+
+#[test]
+fn not_true() -> VMResult<()> {
+    let value = true;
+
+    let variable = Variable::from(value);
+    let variable_result = Variable::from(!value);
+
+    let runner = RunnerDriverNew::runner_configured(
+        Some(Stack::from(vec![variable])),
+        None,
+        None,
+        None,
+        None,
+    );
+
+    let helper = RunnerDriverNew::vm(runner, None, vec![NOT])?;
+
+    assert_eq!(helper.runner.pc, 1);
+    assert_eq!(helper.runner.acc.len(), 1);
+    assert_eq!(helper.runner.acc.variable(0)?, &variable_result);
+
+    Ok(())
+}
+
+#[test]
+fn not_false() -> VMResult<()> {
+    let value = false;
+
+    let variable = Variable::from(value);
+    let variable_result = Variable::from(!value);
+
+    let runner = RunnerDriverNew::runner_configured(
+        Some(Stack::from(vec![variable])),
+        None,
+        None,
+        None,
+        None,
+    );
+
+    let helper = RunnerDriverNew::vm(runner, None, vec![NOT])?;
+
+    assert_eq!(helper.runner.pc, 1);
+    assert_eq!(helper.runner.acc.len(), 1);
+    assert_eq!(helper.runner.acc.variable(0)?, &variable_result);
+
+    Ok(())
+}
+
+#[test]
+fn increment() -> VMResult<()> {
+    let value = 10;
+
+    let variable = Variable::from(value);
+    let variable_result = Variable::from(value + 1);
+
+    let runner = RunnerDriverNew::runner_configured(
+        Some(Stack::from(vec![variable])),
+        None,
+        None,
+        None,
+        None,
+    );
+
+    let helper = RunnerDriverNew::vm(runner, None, vec![INC])?;
+
+    assert_eq!(helper.runner.pc, 1);
+    assert_eq!(helper.runner.acc.len(), 1);
+    assert_eq!(helper.runner.acc.variable(0)?, &variable_result);
+
+    Ok(())
+}
+
+#[test]
+fn decrement() -> VMResult<()> {
+    let value = 10;
+
+    let variable = Variable::from(value);
+    let variable_result = Variable::from(value - 1);
+
+    let runner = RunnerDriverNew::runner_configured(
+        Some(Stack::from(vec![variable])),
+        None,
+        None,
+        None,
+        None,
+    );
+
+    let helper = RunnerDriverNew::vm(runner, None, vec![DEC])?;
+
+    assert_eq!(helper.runner.pc, 1);
+    assert_eq!(helper.runner.acc.len(), 1);
+    assert_eq!(helper.runner.acc.variable(0)?, &variable_result);
+
+    Ok(())
+}
 //
 // #[test]
 // fn clone_primitive() -> VMResult<()> {
